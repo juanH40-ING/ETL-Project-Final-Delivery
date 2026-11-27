@@ -1,0 +1,31 @@
+{
+  "expectation_suite_name": "cali_traffic_enriched_dq_suite",
+  "meta": {
+    "description": "Data-quality suite for the integrated Cali dataset (crashes + spatial context + Open-Meteo weather). 'critical' failures stop the DAG before the warehouse is touched; 'warning' failures are recorded only.",
+    "great_expectations_version": ">=1.0"
+  },
+  "expectations": [
+    {"expectation_type": "expect_table_row_count_to_be_between", "kwargs": {"min_value": 100, "max_value": 5000000}, "meta": {"severity": "critical", "why": "Empty or truncated extraction"}},
+    {"expectation_type": "expect_table_columns_to_match_set", "kwargs": {"column_set": ["incident_id", "fecha_hecho", "anio", "mes", "dia_semana", "es_fin_de_semana", "hora_hecho", "clase_accidente", "vehiculos_implicados", "medio_reporte", "comuna", "barrio", "zona", "via_tipo", "traffic_density_index", "temperature_c", "precipitation_mm", "wind_speed_kmh", "tipo_confirmado_limpio", "es_grave"], "exact_match": false}, "meta": {"severity": "critical", "why": "Schema contract with the dimensional model"}},
+    {"expectation_type": "expect_column_values_to_not_be_null", "kwargs": {"column": "incident_id"}, "meta": {"severity": "critical", "why": "Business key of the fact table"}},
+    {"expectation_type": "expect_column_values_to_be_unique", "kwargs": {"column": "incident_id"}, "meta": {"severity": "critical", "why": "Grain: one row per incident"}},
+    {"expectation_type": "expect_column_values_to_not_be_null", "kwargs": {"column": "fecha_hecho"}, "meta": {"severity": "critical", "why": "Needed for dim_tiempo"}},
+    {"expectation_type": "expect_column_values_to_be_between", "kwargs": {"column": "anio", "min_value": 2016, "max_value": 2026}, "meta": {"severity": "critical", "why": "Dataset coverage 2016-2024"}},
+    {"expectation_type": "expect_column_values_to_be_between", "kwargs": {"column": "mes", "min_value": 1, "max_value": 12}, "meta": {"severity": "critical", "why": "Calendar integrity"}},
+    {"expectation_type": "expect_column_values_to_be_in_set", "kwargs": {"column": "dia_semana", "value_set": [0, 1, 2, 3, 4, 5, 6]}, "meta": {"severity": "critical", "why": "Calendar integrity"}},
+    {"expectation_type": "expect_column_values_to_be_between", "kwargs": {"column": "hora_hecho", "min_value": 0, "max_value": 23}, "meta": {"severity": "critical", "why": "Join key to dim_clima"}},
+    {"expectation_type": "expect_column_values_to_not_be_null", "kwargs": {"column": "es_grave"}, "meta": {"severity": "critical", "why": "ML target"}},
+    {"expectation_type": "expect_column_values_to_be_in_set", "kwargs": {"column": "es_grave", "value_set": [0, 1]}, "meta": {"severity": "critical", "why": "Binary target"}},
+    {"expectation_type": "expect_column_values_to_not_be_null", "kwargs": {"column": "clase_accidente"}, "meta": {"severity": "critical", "why": "Dimension key"}},
+    {"expectation_type": "expect_column_values_to_not_be_in_set", "kwargs": {"column": "clase_accidente", "value_set": ["."]}, "meta": {"severity": "critical", "why": "Raw missing marker must be cleaned"}},
+    {"expectation_type": "expect_column_values_to_not_be_in_set", "kwargs": {"column": "tipo_confirmado_limpio", "value_set": ["."]}, "meta": {"severity": "critical", "why": "Raw missing marker must be cleaned"}},
+    {"expectation_type": "expect_column_values_to_be_between", "kwargs": {"column": "traffic_density_index", "min_value": 0.0, "max_value": 1.0}, "meta": {"severity": "critical", "why": "Valid index range (also a CHECK in the DDL)"}},
+    {"expectation_type": "expect_column_values_to_be_between", "kwargs": {"column": "precipitation_mm", "min_value": 0.0}, "meta": {"severity": "critical", "why": "Physical range (also a CHECK in the DDL)"}},
+    {"expectation_type": "expect_column_values_to_be_between", "kwargs": {"column": "wind_speed_kmh", "min_value": 0.0}, "meta": {"severity": "critical", "why": "Physical range (also a CHECK in the DDL)"}},
+
+    {"expectation_type": "expect_column_values_to_be_between", "kwargs": {"column": "temperature_c", "min_value": 5.0, "max_value": 45.0}, "meta": {"severity": "warning", "why": "Plausible temperature for Cali"}},
+    {"expectation_type": "expect_column_values_to_be_between", "kwargs": {"column": "numero_vehiculos", "min_value": 1, "max_value": 30, "mostly": 0.999}, "meta": {"severity": "warning", "why": "Plausible vehicle count (nulls ignored)"}},
+    {"expectation_type": "expect_column_values_to_not_be_null", "kwargs": {"column": "numero_vehiculos", "mostly": 0.5}, "meta": {"severity": "warning", "why": "Completeness of a model feature"}},
+    {"expectation_type": "expect_column_mean_to_be_between", "kwargs": {"column": "es_grave", "min_value": 0.02, "max_value": 0.60}, "meta": {"severity": "warning", "why": "Target drift / label corruption check"}}
+  ]
+}

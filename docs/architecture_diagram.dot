@@ -1,0 +1,45 @@
+digraph G {
+  rankdir=LR; fontname="Helvetica"; nodesep=0.35; ranksep=0.55; compound=true; bgcolor="white";
+  node [shape=box, style="rounded,filled", fillcolor="#F4EFFA", color="#6A4C93", fontname="Helvetica", fontsize=11];
+  edge [color="#555555", fontname="Helvetica", fontsize=9];
+  labelloc=t; fontsize=18; label="Cali Mobility - Batch analytics + real-time crash-severity scoring";
+
+  subgraph cluster_src { label="1. Data sources"; style="rounded,dashed"; color="#6A4C93"; fontsize=12;
+    s1 [label="Source 1\nsiniestralidad_2016_2024.csv\n(371k crashes)", shape=cylinder, fillcolor="#FFFFFF"];
+    s2 [label="Source 2\nhomicidios 2004-2021 CSV\n(+ spatial fallback)", shape=cylinder, fillcolor="#FFFFFF"];
+    s3 [label="Source 3\nOpen-Meteo API\n(+ offline fallback)", shape=cylinder, fillcolor="#FFFFFF"];
+  }
+
+  subgraph cluster_dag { label="2. Airflow DAG  cali_mobility_etl_ml_pipeline  (@daily)"; style="rounded"; color="#2E86C1"; fontsize=12;
+    e1 [label="extract_accidents"]; e2 [label="extract_infrastructure\nextract_homicides_history"]; e3 [label="extract_weather"];
+    t1 [label="transform_accidents"]; t2 [label="transform_infrastructure"]; t3 [label="transform_weather"];
+    mg [label="merge_sources\n(left joins, grain kept)"];
+    dq [label="validate_data_quality\nGreat Expectations suite\ncritical fail => DAG stops", fillcolor="#FFF6DD", color="#C98A00"];
+    ld [label="load_star_schema\n(idempotent, 1 transaction)"];
+    tr [label="train_severity_model"]; pk [label="publish_to_kafka"];
+    e1->t1; e2->t2; e3->t3; t1->mg; t2->mg; t3->mg; mg->dq; dq->ld; ld->tr; ld->pk;
+  }
+  s1->e1; s2->e2; s3->e3;
+
+  dw [label="SQLite star schema\nfact_siniestros + 5 dimensions\ndq_validation_log, etl_run_log", shape=cylinder, fillcolor="#E8F6EF", color="#1E8449"];
+  ld -> dw; dq -> dw [style=dashed, label="DQ results"];
+
+  subgraph cluster_ana { label="3. Analytical path (static)"; style="rounded"; color="#1E8449"; fontsize=12;
+    rep [label="reports/generate_static_report.py\nSQL on views -> PNG + MD + HTML", fillcolor="#E8F6EF"];
+    eda [label="EDA notebooks 01 / 02", fillcolor="#E8F6EF"];
+  }
+  dw -> rep [label="SQL"]; dw -> eda;
+
+  model [label="ml/models/\naccident_severity_pipeline.pkl\n(preprocessing + RandomForest)", shape=note, fillcolor="#FDEDEC", color="#C0392B"];
+  tr -> model; dw -> tr [style=dotted, label="training data"];
+
+  subgraph cluster_rt { label="4. Operational path (real time)"; style="rounded"; color="#C0392B"; fontsize=12;
+    kt [label="Kafka topic\ncali_traffic_incidents_stream\n(JSON, key = incident_id)", shape=cds, fillcolor="#FDEDEC"];
+    cons [label="streaming/consumer.py\nScoringConsumer\nvalidate -> predict -> alert tier", fillcolor="#FDEDEC"];
+    pred [label="fact_predicciones_streaming\n(INSERT OR IGNORE by event_id)", shape=cylinder, fillcolor="#FDEDEC"];
+    dash [label="dashboard/app.py (Streamlit)\nauto-refresh, driven by the consumer", fillcolor="#FDEDEC"];
+  }
+  pk -> kt [label="streaming/producer.py\nreads fact + dims (no target)"];
+  kt -> cons; model -> cons [style=dashed, label="load once"]; cons -> pred; cons -> dash [label="in-memory state"];
+  pred -> dw [style=invis];
+}

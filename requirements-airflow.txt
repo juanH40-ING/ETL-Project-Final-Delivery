@@ -1,0 +1,6 @@
+# Airflow is installed separately because it needs its own constraints file:
+#   pip install "apache-airflow==2.10.5" --constraint \
+#     "https://raw.githubusercontent.com/apache/airflow/constraints-2.10.5/constraints-3.11.txt"
+# Then install requirements.txt in the same environment (great-expectations 1.x may need a separate venv
+# if the constraints pin an older pandas; the DAG only needs the project to be importable).
+apache-airflow>=2.9,<3.0

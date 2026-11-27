@@ -1,0 +1,44 @@
+# Local Kafka for the streaming demo (Airflow is run locally, see README).
+services:
+  # Servicio de coordinación y gestión del estado del clúster de Kafka
+  zookeeper:
+    # Imagen oficial de Confluent para Zookeeper (versión 7.5.0)
+    image: confluentinc/cp-zookeeper:7.5.0
+    # Nombre personalizado para identificar fácilmente el contenedor en Docker
+    container_name: etl_zookeeper
+    environment:
+      # Puerto interno en el que Zookeeper escuchará las conexiones de Kafka
+      ZOOKEEPER_CLIENT_PORT: 2181
+      # Unidad básica de tiempo (en milisegundos) usada por Zookeeper para latidos (heartbeats) y timeouts
+      ZOOKEEPER_TICK_TIME: 2000
+    ports:
+      # Mapea el puerto 2181 de la máquina anfitriona (local) al puerto 2181 del contenedor
+      - "2181:2181"
+
+  # Servicio principal de mensajería (Broker de Apache Kafka)
+  kafka:
+    # Imagen oficial de Confluent para Kafka (debe coincidir con la versión de Zookeeper)
+    image: confluentinc/cp-kafka:7.5.0
+    # Nombre personalizado del contenedor del broker
+    container_name: etl_kafka
+    # Garantiza que el contenedor de Zookeeper arranque antes que el de Kafka
+    depends_on:
+      - zookeeper
+    ports:
+      # Mapea el puerto 9092 local al 9092 del contenedor para permitir conexiones externas (Airflow y Python)
+      - "9092:9092"
+    environment:
+      # Identificador único de este broker dentro del clúster (es el único nodo, por eso es 1)
+      KAFKA_BROKER_ID: 1
+      # Dirección interna dentro de la red de Docker donde Kafka encontrará a Zookeeper
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      # Dirección que Kafka anuncia a los clientes externos; permite conectarse desde localhost:9092
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://localhost:9092
+      # Define que el protocolo de comunicación llamado PLAINTEXT no usará cifrado ni autenticación
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT
+      # Especifica el protocolo que usarán los brokers si llegaran a comunicarse entre sí
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      # Factor de replicación de tópicos internos en 1 (obligatorio cuando solo hay un broker activo)
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      # Permite que el productor (Airflow) cree automáticamente el tópico al enviar el primer mensaje
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"

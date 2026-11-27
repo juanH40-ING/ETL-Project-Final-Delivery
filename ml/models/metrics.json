@@ -1,0 +1,35 @@
+{
+  "rows_used": 120000,
+  "split": "stratified random 80/20",
+  "accuracy": 0.8215,
+  "precision": 0.4231,
+  "recall": 0.8163,
+  "f1_score": 0.5573,
+  "roc_auc": 0.8737,
+  "pr_auc": 0.607,
+  "confusion_matrix": {
+    "tn": 17018,
+    "fp": 3678,
+    "fn": 607,
+    "tp": 2697
+  },
+  "positive_rate_test": 0.1377,
+  "temporal_holdout": {
+    "train_years": "2016-2023",
+    "test_year": 2024,
+    "test_rows": 3883,
+    "accuracy": 0.3446,
+    "precision": 0.3127,
+    "recall": 0.9983,
+    "f1_score": 0.4762,
+    "roc_auc": 0.9227,
+    "pr_auc": 0.8016,
+    "confusion_matrix": {
+      "tn": 181,
+      "fp": 2543,
+      "fn": 2,
+      "tp": 1157
+    },
+    "positive_rate_test": 0.2985
+  }
+}
